@@ -10,7 +10,7 @@ class CounterApp:
         self.root = root
         self.root.title("Счётчик")
         self.root.geometry("300x230")
-        self.root.minsize(190, 140)
+        self.root.minsize(190, 120)
 
         self.counter_var = tk.IntVar(value=0)
         self.entry_var = tk.StringVar(value="0")
@@ -29,7 +29,7 @@ class CounterApp:
     # ---------- UI ----------
     def build_ui(self):
         self.display_frame = tk.Frame(self.root)
-        self.display_frame.grid(row=0, column=0, sticky="nsew", pady=(10, 5))
+        self.display_frame.grid(row=0, column=0, sticky="nsew", pady=(2, 5))
         self.root.grid_rowconfigure(0, weight=1)
         self.root.grid_columnconfigure(0, weight=1)
 
@@ -39,14 +39,14 @@ class CounterApp:
         )
         self.display_label.pack(expand=True)
 
-        # Чекбокс без рамки, верхний левый угол, без надписи
+        # Чекбокс без рамки, максимально в угол, без надписи
         self.borderless_check = tk.Checkbutton(
             self.root, variable=self.borderless_var,
             command=self.toggle_borderless
         )
-        self.borderless_check.place(x=2, y=2, width=18, height=18)
+        self.borderless_check.place(x=2, y=2, width=14, height=14)
 
-        # Главные кнопки: +1 / 0 / -1 (переставлены)
+        # Главные кнопки: +1 / 0 / -1
         self.button_frame = tk.Frame(self.root)
         self.button_frame.grid(row=1, column=0, sticky="ew", padx=5)
         for i in range(3):
@@ -93,6 +93,14 @@ class CounterApp:
         )
         self.opacity_scale.pack(side="left", fill="x", expand=True)
 
+        # ФИКС: убираем tag toplevel-окна у слайдера,
+        # чтобы клик/драг по нему не двигал окно
+        tags = list(self.opacity_scale.bindtags())
+        root_tag = str(self.root)
+        if root_tag in tags:
+            tags.remove(root_tag)
+        self.opacity_scale.bindtags(tuple(tags))
+
         hint = tk.Label(
             self.extra_frame,
             text="Up/+ → +1   Down/- → -1   0/Space → сброс",
@@ -110,14 +118,14 @@ class CounterApp:
         self.root.bind("<space>", lambda e: self.safe_shortcut(self.reset))
         self.root.bind("<Key-0>", lambda e: self.safe_shortcut(self.reset))
 
-        # Драг окна для borderless-режима
+        # Драг окна (клик по цифре/фону) — работает как обычно,
+        # кроме слайдера прозрачности (см. фикс выше)
         for w in (self.display_frame, self.display_label, self.root):
             w.bind("<ButtonPress-1>", self.start_move)
             w.bind("<B1-Motion>", self.do_move)
 
     # ---------- функционал ----------
     def safe_shortcut(self, func):
-        # Если фокус в поле ввода - не мешаем печатать
         if self.root.focus_get() is self.entry:
             return
         func()
@@ -155,7 +163,7 @@ class CounterApp:
     def on_opacity_change(self, value):
         self.root.attributes("-alpha", float(value))
 
-    # ---------- перетаскивание без рамки ----------
+    # ---------- перетаскивание окна ----------
     def start_move(self, event):
         self._drag_x = event.x_root - self.root.winfo_x()
         self._drag_y = event.y_root - self.root.winfo_y()
@@ -168,7 +176,7 @@ class CounterApp:
     # ---------- адаптивный layout ----------
     def on_configure(self, event=None):
         h = self.root.winfo_height()
-        if h < 170:
+        if h < 160:
             self.extra_frame.grid_remove()
         else:
             self.extra_frame.grid()
